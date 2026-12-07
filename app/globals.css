@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Tema Dark Neon */
+    --background: 250 30% 8%;       /* Viola scuro quasi nero */
+    --foreground: 0 0% 98%;
+    --card: 250 30% 12%;
+    --card-foreground: 0 0% 98%;
+    --primary: 270 100% 65%;        /* Viola Neon */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 250 20% 20%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 250 20% 16%;
+    --muted-foreground: 250 10% 70%;
+    --accent: 50 100% 50%;          /* Giallo Neon */
+    --accent-foreground: 250 30% 8%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 250 30% 20%;
+    --input: 250 30% 20%;
+    --ring: 270 100% 65%;
+    --radius: 0.75rem;
+    --font-sans: "Inter", system-ui, sans-serif;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    background-image: radial-gradient(circle at 50% 0%, hsl(270 100% 20% / 0.5), transparent 70%);
+  }
+}
