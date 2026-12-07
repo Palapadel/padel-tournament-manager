@@ -23,39 +23,31 @@ export async function listTournaments(): Promise<Tournament[]> {
   return (data || []).map((row) => row.data as Tournament);
 }
 
-// FUNZIONE CORRETTA: usa maybeSingle e cerca l'ID in modo più flessibile
+// FUNZIONE ROBUSTA: cerca l'ID sia nel JSON che nella colonna UUID
 export async function getTournament(id: string): Promise<Tournament | undefined> {
-  // Prova prima con il confronto esatto sul JSON
+  // 1. Prova con il confronto esatto sul JSON
   const { data, error } = await supabase
     .from("tournaments")
     .select("data")
     .eq("data->>id", id)
-    .maybeSingle(); // Usa maybeSingle per evitare errori se non trova nulla
+    .maybeSingle();
 
-  if (error) {
-    console.error("Errore nel caricamento del torneo:", error);
-    return undefined;
-  }
-
-  // Se ha trovato il torneo, restituiscilo
-  if (data?.data) {
+  if (!error && data?.data) {
     return data.data as Tournament;
   }
 
-  // Se non ha trovato nulla, prova a cercare per la colonna 'id' (uuid)
-  // Questo copre il caso in cui l'ID nel database sia un UUID e non una stringa
+  // 2. Se non ha trovato nulla, prova con la colonna 'id' (uuid)
   const { data: dataById, error: errorById } = await supabase
     .from("tournaments")
     .select("data")
     .eq("id", id)
     .maybeSingle();
 
-  if (errorById) {
-    console.error("Errore nel caricamento del torneo (per ID):", errorById);
-    return undefined;
+  if (!errorById && dataById?.data) {
+    return dataById.data as Tournament;
   }
 
-  return (dataById?.data as Tournament) || undefined;
+  return undefined;
 }
 
 export async function saveTournament(tournament: Tournament): Promise<void> {
