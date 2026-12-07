@@ -83,9 +83,8 @@ export default function TournamentDetailPage() {
   const isTeams = tournament.teams.length > 0;
   const unitLabel = isTeams ? "coppie" : "giocatori";
 
-  const publicUrl = typeof window !== "undefined" 
-    ? `${window.location.origin}/result/${tournament.id}` 
-    : "";
+  // URL FISSO PER IL QR CODE
+  const publicUrl = `https://padel-tournament-manager.vercel.app/result/${tournament.id}`;
 
   return (
     <>
