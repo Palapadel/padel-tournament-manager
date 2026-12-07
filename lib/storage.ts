@@ -2,7 +2,6 @@
 import { supabase } from "./supabase";
 import type { Tournament } from "./types";
 
-// Genera un ID (usiamo crypto se disponibile)
 export function generateId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return crypto.randomUUID();
@@ -10,7 +9,6 @@ export function generateId(): string {
   return `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-// Legge tutti i tornei dal database
 export async function listTournaments(): Promise<Tournament[]> {
   const { data, error } = await supabase
     .from("tournaments")
@@ -25,23 +23,41 @@ export async function listTournaments(): Promise<Tournament[]> {
   return (data || []).map((row) => row.data as Tournament);
 }
 
-// Legge un singolo torneo per ID
+// FUNZIONE CORRETTA: usa maybeSingle e cerca l'ID in modo più flessibile
 export async function getTournament(id: string): Promise<Tournament | undefined> {
+  // Prova prima con il confronto esatto sul JSON
   const { data, error } = await supabase
     .from("tournaments")
     .select("data")
     .eq("data->>id", id)
-    .single();
+    .maybeSingle(); // Usa maybeSingle per evitare errori se non trova nulla
 
   if (error) {
     console.error("Errore nel caricamento del torneo:", error);
     return undefined;
   }
 
-  return data?.data as Tournament;
+  // Se ha trovato il torneo, restituiscilo
+  if (data?.data) {
+    return data.data as Tournament;
+  }
+
+  // Se non ha trovato nulla, prova a cercare per la colonna 'id' (uuid)
+  // Questo copre il caso in cui l'ID nel database sia un UUID e non una stringa
+  const { data: dataById, error: errorById } = await supabase
+    .from("tournaments")
+    .select("data")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (errorById) {
+    console.error("Errore nel caricamento del torneo (per ID):", errorById);
+    return undefined;
+  }
+
+  return (dataById?.data as Tournament) || undefined;
 }
 
-// Salva o aggiorna un torneo
 export async function saveTournament(tournament: Tournament): Promise<void> {
   const { error } = await supabase
     .from("tournaments")
@@ -60,12 +76,10 @@ export async function saveTournament(tournament: Tournament): Promise<void> {
   }
 }
 
-// Aggiorna un torneo (alias di saveTournament)
 export async function updateTournament(tournament: Tournament): Promise<void> {
   await saveTournament(tournament);
 }
 
-// Elimina un torneo
 export async function deleteTournament(id: string): Promise<boolean> {
   const { error } = await supabase
     .from("tournaments")
