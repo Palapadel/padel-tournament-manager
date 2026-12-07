@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { getTournament } from "@/lib/storage";
 import { getFormat } from "@/lib/formats/registry";
 import type { Tournament } from "@/lib/types";
-import { Trophy, Users, MapPin, Calendar } from "lucide-react";
+import { Trophy, Users, MapPin } from "lucide-react";
 
 export default function PublicResultsPage() {
   const params = useParams();
@@ -16,9 +16,15 @@ export default function PublicResultsPage() {
 
   useEffect(() => {
     if (!id) return;
-    const t = getTournament(id);
-    setTournament(t || null);
-    setIsLoaded(true);
+    
+    // Aggiungiamo la funzione asincrona per caricare il torneo
+    async function loadTournament() {
+      const t = await getTournament(id);
+      setTournament(t || null);
+      setIsLoaded(true);
+    }
+    
+    loadTournament();
   }, [id]);
 
   if (!isLoaded) return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">Caricamento...</div>;
