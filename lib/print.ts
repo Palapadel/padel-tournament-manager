@@ -3,6 +3,11 @@ import type { Tournament, StandingRow } from "./types";
 import { getFormat } from "./formats/registry";
 
 export function printGroupSchedule(tournament: Tournament) {
+  // Generiamo l'URL pubblico per il QR code
+  const publicUrl = typeof window !== "undefined" 
+    ? `${window.location.origin}/result/${tournament.id}` 
+    : `https://padel-tournament-manager.vercel.app/result/${tournament.id}`;
+
   let printContent = `
     <html><head><title>Calendario - ${tournament.name}</title>
     <style>
@@ -14,14 +19,31 @@ export function printGroupSchedule(tournament: Tournament) {
       th { background-color: #f0f0f0; font-weight: bold; }
       .center { text-align: center; }
       .bold { font-weight: bold; }
+      
+      /* Stili per l'intestazione con QR */
+      .header-container { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid black; padding-bottom: 15px; margin-bottom: 20px; }
+      .header-text { flex: 1; padding-right: 20px; }
+      .qr-container { display: flex; flex-direction: column; align-items: center; text-align: center; }
+      .qr-image { width: 100px; height: 100px; }
+      .qr-text { font-size: 10px; font-weight: bold; margin-top: 5px; max-width: 120px; }
+
       @media print { 
         body { padding: 0; } 
         .page-break { page-break-after: always; } 
       }
     </style>
     </head><body>
-    <h1>${tournament.name} - Calendario Gare</h1>
-    <p style="text-align: center; font-size: 12px; margin-bottom: 20px;">Sede: ${tournament.location || "-"} | Partecipanti: ${tournament.players.length || tournament.teams.length}</p>
+    
+    <div class="header-container">
+      <div class="header-text">
+        <h1 style="text-align: left; margin-bottom: 5px;">${tournament.name} - Calendario Gare</h1>
+        <p style="font-size: 12px; margin: 0;">Sede: ${tournament.location || "-"} | Partecipanti: ${tournament.players.length || tournament.teams.length}</p>
+      </div>
+      <div class="qr-container">
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(publicUrl)}" alt="QR Code" class="qr-image" />
+        <div class="qr-text">Inquadra per aggiornamenti in tempo reale!</div>
+      </div>
+    </div>
   `;
 
   tournament.groups.forEach(group => {
