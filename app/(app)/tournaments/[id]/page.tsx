@@ -8,7 +8,7 @@ import { Header } from "@/components/layout/header";
 import { getTournament, saveTournament } from "@/lib/storage";
 import { getFormat } from "@/lib/formats/registry";
 import { generateGroupSchedule, generateFinals, saveMatchResult } from "@/lib/tournament-engine";
-import { printGroupSchedule } from "@/lib/print";
+import { printGroupSchedule, printQrCode } from "@/lib/print";
 import type { Tournament, Match } from "@/lib/types";
 import { ArrowLeft, Users, MapPin, CheckCircle2, Play, Flag, Printer, Trophy, QrCode, X, Lock } from "lucide-react";
 
@@ -62,6 +62,10 @@ export default function TournamentDetailPage() {
     if (tournament) printGroupSchedule(tournament);
   }
 
+  function handlePrintQr() {
+    if (tournament) printQrCode(tournament);
+  }
+
   if (!isLoaded) return <div className="p-8 text-muted-foreground">Caricamento...</div>;
   if (!tournament) return <div className="p-8 text-destructive">Torneo non trovato.</div>;
 
@@ -83,7 +87,6 @@ export default function TournamentDetailPage() {
   const isTeams = tournament.teams.length > 0;
   const unitLabel = isTeams ? "coppie" : "giocatori";
 
-  // URL DINAMICO PER IL QR CODE
   const publicUrl = typeof window !== "undefined" 
     ? `${window.location.origin}/result/${tournament.id}` 
     : "";
@@ -132,6 +135,11 @@ export default function TournamentDetailPage() {
               <QrCode className="w-4 h-4" /> QR Code
             </button>
 
+            {/* NUOVO PULSANTE STAMPA QR */}
+            <button onClick={handlePrintQr} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-sm font-medium hover:bg-muted transition-colors">
+              <QrCode className="w-4 h-4" /> Stampa QR
+            </button>
+
             {!isTuttiVsTutti && tournament.status !== "draft" && !hasFinals && (
               <button onClick={handleGenerateFinals} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent text-accent-foreground text-xs font-semibold shadow-neon">
                 <Flag className="w-3.5 h-3.5" /> Genera Finali
@@ -149,7 +157,7 @@ export default function TournamentDetailPage() {
             )}
 
             <button onClick={handlePrint} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-sm font-medium hover:bg-muted transition-colors">
-              <Printer className="w-4 h-4" /> Stampa
+              <Printer className="w-4 h-4" /> Stampa Calendario
             </button>
           </div>
         </div>
@@ -262,54 +270,4 @@ function MatchRow({ match, getUnitName, onSave, disabled }: { match: Match; getU
   useEffect(() => {
     setScoreA(match.score?.gamesA.toString() ?? "");
     setScoreB(match.score?.gamesB.toString() ?? "");
-  }, [match.score]);
-
-  const handleSave = () => {
-    const a = parseInt(scoreA);
-    const b = parseInt(scoreB);
-    if (!isNaN(a) && !isNaN(b) && !disabled) onSave(a, b);
-  };
-
-  const isSaved = match.score !== undefined;
-
-  return (
-    <div className={`flex items-center gap-2 p-2 rounded-lg border text-sm ${isSaved ? "bg-primary/5 border-primary/20" : "bg-background border-border"} ${disabled ? "opacity-75" : ""}`}>
-      <div className="w-10 flex-shrink-0 flex flex-col items-center justify-center text-[9px] font-bold text-muted-foreground uppercase leading-tight border-r border-border/50 pr-2">
-        {match.courtId ? match.courtId.replace("court-", "C") : "-"}
-      </div>
-      <div className="flex-1 font-medium text-right truncate text-foreground" title={match.sideA.map(id => getUnitName(id)).join(" / ")}>
-        {match.sideA.map(id => getUnitName(id)).join(" / ")}
-      </div>
-      <div className="flex items-center gap-1 flex-shrink-0">
-        <input 
-          type="number" 
-          value={scoreA} 
-          onChange={(e) => setScoreA(e.target.value)} 
-          disabled={disabled}
-          className="w-8 h-8 text-center rounded bg-secondary border border-border text-foreground text-sm focus:ring-1 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed" 
-          placeholder="-" 
-        />
-        <span className="text-muted-foreground text-xs">-</span>
-        <input 
-          type="number" 
-          value={scoreB} 
-          onChange={(e) => setScoreB(e.target.value)} 
-          disabled={disabled}
-          className="w-8 h-8 text-center rounded bg-secondary border border-border text-foreground text-sm focus:ring-1 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed" 
-          placeholder="-" 
-        />
-      </div>
-      <div className="flex-1 font-medium text-left truncate text-foreground" title={match.sideB.map(id => getUnitName(id)).join(" / ")}>
-        {match.sideB.map(id => getUnitName(id)).join(" / ")}
-      </div>
-      <button 
-        onClick={handleSave} 
-        disabled={disabled}
-        className={`p-1.5 rounded-md flex-shrink-0 ${isSaved ? "text-green-400 hover:bg-green-400/10" : "text-muted-foreground hover:text-primary hover:bg-primary/10"} disabled:opacity-30 disabled:cursor-not-allowed`} 
-        title="Salva"
-      >
-        <CheckCircle2 className="w-4 h-4" />
-      </button>
-    </div>
-  );
-}
+ 

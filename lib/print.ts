@@ -2,11 +2,15 @@
 import type { Tournament, StandingRow } from "./types";
 import { getFormat } from "./formats/registry";
 
-export function printGroupSchedule(tournament: Tournament) {
-  // Generiamo l'URL pubblico per il QR code
-  const publicUrl = typeof window !== "undefined" 
+// Funzione che genera l'URL pubblico per il QR code
+function getPublicUrl(tournament: Tournament) {
+  return typeof window !== "undefined" 
     ? `${window.location.origin}/result/${tournament.id}` 
     : `https://padel-tournament-manager.vercel.app/result/${tournament.id}`;
+}
+
+export function printGroupSchedule(tournament: Tournament) {
+  const publicUrl = getPublicUrl(tournament);
 
   let printContent = `
     <html><head><title>Calendario - ${tournament.name}</title>
@@ -20,17 +24,13 @@ export function printGroupSchedule(tournament: Tournament) {
       .center { text-align: center; }
       .bold { font-weight: bold; }
       
-      /* Stili per l'intestazione con QR */
       .header-container { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid black; padding-bottom: 15px; margin-bottom: 20px; }
       .header-text { flex: 1; padding-right: 20px; }
       .qr-container { display: flex; flex-direction: column; align-items: center; text-align: center; }
       .qr-image { width: 100px; height: 100px; }
       .qr-text { font-size: 10px; font-weight: bold; margin-top: 5px; max-width: 120px; }
 
-      @media print { 
-        body { padding: 0; } 
-        .page-break { page-break-after: always; } 
-      }
+      @media print { body { padding: 0; } }
     </style>
     </head><body>
     
@@ -293,6 +293,61 @@ export function printPodium(tournament: Tournament) {
   });
 
   printContent += `</tbody></table></body></html>`;
+
+  const printWindow = window.open('', '_blank');
+  if (printWindow) {
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => printWindow.print(), 500);
+  }
+}
+
+// NUOVA FUNZIONE: Stampa solo il QR Code in formato A4
+export function printQrCode(tournament: Tournament) {
+  const publicUrl = getPublicUrl(tournament);
+
+  let printContent = `
+    <html><head><title>QR Code - ${tournament.name}</title>
+    <style>
+      body { 
+        font-family: sans-serif; 
+        margin: 0; 
+        padding: 0; 
+        display: flex; 
+        flex-direction: column; 
+        align-items: center; 
+        justify-content: center; 
+        height: 100vh; 
+        text-align: center;
+        color: black;
+      }
+      h1 { font-size: 32px; text-transform: uppercase; margin-bottom: 10px; }
+      h2 { font-size: 20px; font-weight: normal; margin-bottom: 40px; color: #333; }
+      .qr-wrapper { padding: 20px; border: 4px solid black; border-radius: 20px; }
+      img { width: 400px; height: 400px; display: block; }
+      .instructions { font-size: 24px; font-weight: bold; margin-top: 30px; text-transform: uppercase; }
+      @media print { 
+        body { padding: 0; } 
+        @page { margin: 2cm; }
+      }
+    </style>
+    </head><body>
+    
+    <h1>${tournament.name}</h1>
+    <h2>${tournament.location || ""}</h2>
+
+    <div class="qr-wrapper">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(publicUrl)}" alt="QR Code" />
+    </div>
+    
+    <div class="instructions">
+      Inquadra il QR Code<br/>
+      per aggiornamenti in tempo reale!
+    </div>
+
+    </body></html>
+  `;
 
   const printWindow = window.open('', '_blank');
   if (printWindow) {
