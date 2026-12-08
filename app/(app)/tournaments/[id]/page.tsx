@@ -58,12 +58,13 @@ export default function TournamentDetailPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Errore."); }
   }
 
-  function handlePrint() {
-    if (tournament) printGroupSchedule(tournament);
+  // Le funzioni di stampa ora sono async
+  async function handlePrint() {
+    if (tournament) await printGroupSchedule(tournament);
   }
 
-  function handlePrintQr() {
-    if (tournament) printQrCode(tournament);
+  async function handlePrintQr() {
+    if (tournament) await printQrCode(tournament);
   }
 
   if (!isLoaded) return <div className="p-8 text-muted-foreground">Caricamento...</div>;
@@ -135,7 +136,6 @@ export default function TournamentDetailPage() {
               <QrCode className="w-4 h-4" /> QR Code
             </button>
 
-            {/* NUOVO PULSANTE STAMPA QR */}
             <button onClick={handlePrintQr} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-sm font-medium hover:bg-muted transition-colors">
               <QrCode className="w-4 h-4" /> Stampa QR
             </button>
@@ -236,38 +236,4 @@ export default function TournamentDetailPage() {
                                   Gara {round}
                                 </div>
                                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
-                                  {matches.map(match => (
-                                    <MatchRow 
-                                      key={match.id} 
-                                      match={match} 
-                                      getUnitName={getUnitName} 
-                                      onSave={(a, b) => handleSaveGroupResult(group.id, match.id, a, b)} 
-                                      disabled={isCompleted}
-                                    />
-                                  ))}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </main>
-    </>
-  );
-}
-
-function MatchRow({ match, getUnitName, onSave, disabled }: { match: Match; getUnitName: (id: string) => string; onSave: (a: number, b: number) => void; disabled?: boolean; }) {
-  const [scoreA, setScoreA] = useState<string>(match.score?.gamesA.toString() ?? "");
-  const [scoreB, setScoreB] = useState<string>(match.score?.gamesB.toString() ?? "");
-
-  useEffect(() => {
-    setScoreA(match.score?.gamesA.toString() ?? "");
-    setScoreB(match.score?.gamesB.toString() ?? "");
- 
+                                  {matches.map(match

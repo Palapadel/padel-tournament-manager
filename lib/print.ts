@@ -1,6 +1,7 @@
 // lib/print.ts
 import type { Tournament, StandingRow } from "./types";
 import { getFormat } from "./formats/registry";
+import QRCode from "qrcode";
 
 function getPublicUrl(tournament: Tournament) {
   return typeof window !== "undefined" 
@@ -14,7 +15,6 @@ function printHtml(content: string) {
   if (printWindow) {
     printWindow.document.write(content);
     printWindow.document.close();
-    // Aspettiamo che le immagini siano caricate prima di stampare
     printWindow.onload = () => {
       setTimeout(() => {
         printWindow.focus();
@@ -27,8 +27,19 @@ function printHtml(content: string) {
   }
 }
 
-export function printGroupSchedule(tournament: Tournament) {
+// Funzione per generare l'immagine QR come stringa Base64
+async function generateQrDataUrl(text: string, size: number = 400): Promise<string> {
+  try {
+    return await QRCode.toDataURL(text, { width: size, margin: 2 });
+  } catch (err) {
+    console.error("Errore nella generazione del QR:", err);
+    return "";
+  }
+}
+
+export async function printGroupSchedule(tournament: Tournament) {
   const publicUrl = getPublicUrl(tournament);
+  const qrDataUrl = await generateQrDataUrl(publicUrl, 150);
 
   let printContent = `
     <html><head><title>Calendario - ${tournament.name}</title>
@@ -58,7 +69,7 @@ export function printGroupSchedule(tournament: Tournament) {
         <p style="font-size: 12px; margin: 0;">Sede: ${tournament.location || "-"} | Partecipanti: ${tournament.players.length || tournament.teams.length}</p>
       </div>
       <div class="qr-container">
-        <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(publicUrl)}" alt="QR Code" class="qr-image" />
+        ${qrDataUrl ? `<img src="${qrDataUrl}" alt="QR Code" class="qr-image" />` : ''}
         <div class="qr-text">Inquadra per aggiornamenti in tempo reale!</div>
       </div>
     </div>
@@ -100,8 +111,9 @@ export function printGroupSchedule(tournament: Tournament) {
   printHtml(printContent);
 }
 
-export function printQrCode(tournament: Tournament) {
+export async function printQrCode(tournament: Tournament) {
   const publicUrl = getPublicUrl(tournament);
+  const qrDataUrl = await generateQrDataUrl(publicUrl, 500);
 
   let printContent = `
     <html><head><title>QR Code - ${tournament.name}</title>
@@ -134,7 +146,7 @@ export function printQrCode(tournament: Tournament) {
     <h2>${tournament.location || ""}</h2>
 
     <div class="qr-wrapper">
-      <img src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(publicUrl)}" alt="QR Code" />
+      ${qrDataUrl ? `<img src="${qrDataUrl}" alt="QR Code" />` : '<p>Errore nel QR</p>'}
     </div>
     
     <div class="instructions">
