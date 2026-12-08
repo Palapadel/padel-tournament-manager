@@ -2,7 +2,6 @@
 import type { Tournament, StandingRow } from "./types";
 import { getFormat } from "./formats/registry";
 
-// Funzione che genera l'URL pubblico per il QR code
 function getPublicUrl(tournament: Tournament) {
   return typeof window !== "undefined" 
     ? `${window.location.origin}/result/${tournament.id}` 
@@ -80,13 +79,7 @@ export function printGroupSchedule(tournament: Tournament) {
 
   printContent += `</body></html>`;
 
-  const printWindow = window.open('', '_blank');
-  if (printWindow) {
-    printWindow.document.write(printContent);
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => printWindow.print(), 500);
-  }
+  openPrintWindow(printContent);
 }
 
 export function printFinalStages(tournament: Tournament) {
@@ -178,14 +171,7 @@ export function printFinalStages(tournament: Tournament) {
   });
 
   printContent += `</body></html>`;
-
-  const printWindow = window.open('', '_blank');
-  if (printWindow) {
-    printWindow.document.write(printContent);
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => printWindow.print(), 500);
-  }
+  openPrintWindow(printContent);
 }
 
 export function printPodium(tournament: Tournament) {
@@ -293,17 +279,9 @@ export function printPodium(tournament: Tournament) {
   });
 
   printContent += `</tbody></table></body></html>`;
-
-  const printWindow = window.open('', '_blank');
-  if (printWindow) {
-    printWindow.document.write(printContent);
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => printWindow.print(), 500);
-  }
+  openPrintWindow(printContent);
 }
 
-// NUOVA FUNZIONE: Stampa solo il QR Code in formato A4
 export function printQrCode(tournament: Tournament) {
   const publicUrl = getPublicUrl(tournament);
 
@@ -349,11 +327,32 @@ export function printQrCode(tournament: Tournament) {
     </body></html>
   `;
 
-  const printWindow = window.open('', '_blank');
-  if (printWindow) {
-    printWindow.document.write(printContent);
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => printWindow.print(), 500);
+  openPrintWindow(printContent);
+}
+
+// FUNZIONE DI SUPPORTO: usa un iframe nascosto per stampare (evita blocchi popup)
+function openPrintWindow(content: string) {
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentWindow?.document;
+  if (doc) {
+    doc.open();
+    doc.write(content);
+    doc.close();
+
+    iframe.onload = () => {
+      setTimeout(() => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        setTimeout(() => document.body.removeChild(iframe), 1000);
+      }, 500);
+    };
   }
 }
